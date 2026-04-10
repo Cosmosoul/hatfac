@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>扣帽子模拟器 · 成分重灾区</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e2f;
+            padding: 24px 20px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            letter-spacing: -0.5px;
+            font-weight: 700;
+        }
+        .header p {
+            margin-top: 8px;
+            opacity: 0.8;
+            font-size: 0.85rem;
+        }
+
+        .quiz-card {
+            padding: 24px 22px 32px;
+            background: #ffffff;
+        }
+
+        .start-screen, .result-screen {
+            text-align: center;
+        }
+        .start-screen h2 {
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            color: #2c5e2c;
+        }
+        .start-screen p {
+            background: #f7f9f7;
+            padding: 20px;
+            border-radius: 24px;
+            color: #2b4b2b;
+            margin-bottom: 28px;
+            line-height: 1.5;
+            border: 1px solid #d4e2d4;
+        }
+        .btn {
+            background: #3a6b3a;
+            border: none;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 14px 28px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .btn:hover {
+            background: #2c552c;
+            transform: translateY(-1px);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .question-area {
+            display: none;
+        }
+        .progress-bar {
+            height: 6px;
+            background: #e0e8e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #5c9e4e;
+            transition: width 0.2s;
+        }
+        .q-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 20px;
+        }
+        .q-counter {
+            background: #e3f0e3;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #2a5e2a;
+        }
+        .q-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin: 16px 0 24px;
+            background: #fefef7;
+            padding: 20px 18px;
+            border-radius: 28px;
+            border: 1px solid #e2ecd9;
+            color: #1e3a1e;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .option {
+            background: #fefef9;
+            border: 1px solid #d6e6d0;
+            border-radius: 60px;
+            padding: 12px 18px;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .option:hover {
+            background: #f0f8ee;
+            border-color: #9bc28c;
+        }
+        input[type="radio"] {
+            accent-color: #4c8b3c;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .option label {
+            flex: 1;
+            cursor: pointer;
+            font-weight: 500;
+            color: #2f462a;
+            font-size: 0.95rem;
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 12px;
+        }
+        .nav-btn {
+            background: #cbdcc2;
+            box-shadow: none;
+            color: #2b552b;
+            font-size: 0.9rem;
+            padding: 10px 18px;
+            flex: 1;
+        }
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-screen {
+            display: none;
+        }
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #2a6b2a;
+            margin-bottom: 8px;
+        }
+        .top-hats {
+            background: #f4faf2;
+            border-radius: 32px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .hat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 12px 0;
+            border-bottom: 1px solid #d0e2c8;
+        }
+        .hat-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #2f5a2a;
+        }
+        .hat-percent {
+            font-weight: 600;
+            color: #7c5e2c;
+            background: #f0e6cf;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+        }
+        .other-hats {
+            margin-top: 20px;
+            text-align: left;
+        }
+        .other-hats h4 {
+            font-size: 0.9rem;
+            color: #5d7c4a;
+            margin-bottom: 12px;
+        }
+        .hat-badge {
+            display: inline-block;
+            background: #eef3ea;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            margin: 4px 6px 4px 0;
+            color: #3e6132;
+        }
+        .restart-btn {
+            background: #8faa7a;
+            margin-top: 16px;
+        }
+        .disclaimer {
+            font-size: 0.6rem;
+            color: #99aa8f;
+            margin-top: 20px;
+            text-align: center;
+        }
+        footer {
+            background: #eef3ea;
+            padding: 12px;
+            text-align: center;
+            font-size: 0.65rem;
+            color: #6e8660;
+        }
+        @media (max-width: 550px) {
+            .q-text { font-size: 1.1rem; }
+            .hat-name { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎩 扣帽子模拟器 · 重装版</h1>
+        <p>成分诊断 | 你的日常选择将直接引爆特定帽子</p>
+    </div>
+    <div class="quiz-card">
+        <div id="startScreen" class="start-screen">
+            <h2>🔍 欢迎来到帽子工厂</h2>
+            <p>20道日常小问题，每题凭直觉选。系统会根据你的选择，精准锁定几顶“专属帽子”，并给出匹配度。<br>
+            ⚡ 前5名帽子匹配度会显著拉开差距，不再平均。<br>
+            🧢 仅供娱乐，开心就好。</p>
+            <button class="btn" id="startBtn">开始扣帽子</button>
+        </div>
+
+        <div id="questionArea" class="question-area">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="q-meta">
+                <span class="q-counter" id="qCounter">第1 / 20题</span>
+                <span>⚡ 直觉选</span>
+            </div>
+            <div class="q-text" id="questionText"></div>
+            <div class="options-list" id="optionsContainer"></div>
+            <div class="nav-buttons">
+                <button class="btn nav-btn" id="prevBtn">◀ 上一题</button>
+                <button class="btn nav-btn" id="nextBtn">下一题 ▶</button>
+            </div>
+        </div>
+
+        <div id="resultScreen" class="result-screen">
+            <div class="result-title">🎭 成分鉴定报告</div>
+            <div class="top-hats" id="topHatsContainer"></div>
+            <div class="other-hats" id="otherHatsContainer"></div>
+            <button class="btn restart-btn" id="restartBtn">🔄 重新扣帽子</button>
+            <div class="disclaimer">⚠️ 纯属虚构，请勿对号入座，一笑了之</div>
+        </div>
+    </div>
+    <footer>帽子仓库 · 你的选择决定成分</footer>
+</div>
+
+<script>
+    // ----------------------------- 帽子大全 (共73个) -----------------------------
+    const ALL_HATS = [
+        "叛徒", "特务", "大军阀", "反党分子", "野心家", "走资派", "投降派", "修正主义", "大恶霸", "黑线人物",
+        "不革命", "黑秀才", "黑手", "黑帮凶", "经验主义", "民主派", "中庸之道", "变色龙", "反革命分子",
+        "孟什维克思想残余", "右倾机会主义", "左倾冒险分子", "阶级异己分子", "反动会道门成员", "新军阀主义",
+        "反苏维埃势力", "资本附庸者", "剥削阶级意识继承者", "阶级调和论者", "资本家法走狗", "分裂党野心家",
+        "革命队伍里的懒汉", "假积极的两面人", "混日子的老油条", "不务正业的二流子", "宣僚主义小爬虫",
+        "见风使舵的政治投机客", "阻碍变革的绊脚石", "抗拒不改造的死硬分子", "装糊涂的蒙混者", "阳奉阴违的伪革命者",
+        "破坏运动的黑手", "运动里的绊脚石", "反动教门鼓吹手", "地方恶势力代言人", "宗族主义复辟者",
+        "封建把头继承者", "流氓无产者做派", "游民阶级思想感染者", "无政府主义冒进者", "破坏计划的投机分子",
+        "私营商贩里的奸商", "囤积居奇的吸血鬼", "扰乱物价的黑手", "腐蚀国营经济的蛀虫", "消极怠工的赖虫",
+        "破坏劳动维新的刺头", "阻碍技术革新的守旧派", "吃大锅饭的寄生虫", "封建帝王意识残留者", "孔孟之道吹鼓手",
+        "旧官场意识继承者", "门阀观念复活者", "等级制度维护者", "旧文化的糟粕者", "历史垃圾拾荒者"
+    ];
+    const HAT_COUNT = ALL_HATS.length;
+
+    // ---------- 设计选项-帽子映射：每个选项给3个特定帽子加10分 ----------
+    // 为了产生明显区分，每个选项只关联3顶帽子，且不同选项的帽子集合差异较大。
+    // 我们生成一套伪随机但固定的映射，保证每个帽子在不同选项中出现次数大致均衡（但最终得分靠玩家选择集中）。
+    // 方法：为每个选项的4个选项分别分配3个帽子索引（索引基于选项序号和题目索引的哈希，确保每次运行相同）
+    function buildOptionHatMapping() {
+        // 返回一个三维数组 mapping[questionIndex][optionIndex] = [hatIdx1, hatIdx2, hatIdx3]
+        // 总共40题，每题4选项。
+        const mapping = [];
+        for (let q = 0; q < 40; q++) {
+            const perQuestion = [];
+            for (let opt = 0; opt < 4; opt++) {
+                // 用简单哈希让帽子分布均匀但固定
+                let hats = new Set();
+                let seed = (q * 131 + opt * 257) % 10007;
+                while (hats.size < 3) {
+                    let idx = (seed + hats.size * 331) % HAT_COUNT;
+                    hats.add(idx);
+                    seed = (seed * 7 + 13) % HAT_COUNT;
+                }
+                perQuestion.push(Array.from(hats));
+            }
+            mapping.push(perQuestion);
+        }
+        return mapping;
+    }
+    const OPTION_HAT_MAP = buildOptionHatMapping();  // [40][4][3]
+
+    // 40个日常问题（与之前类似，但保证无政治）
+    const MASTER_QUESTIONS = [
+        { text: "周末早上闹钟响了，你会？", opts: ["再睡五分钟，然后迟到", "立刻起床洗漱", "关掉闹钟继续睡到中午", "躺着刷手机一小时"] },
+        { text: "朋友约你出去吃饭，但你想宅家，你会？", opts: ["直接拒绝说不想去", "找借口说生病了", "勉强答应然后心里不爽", "假装没看到消息，晚点回"] },
+        { text: "排队时有人插队，你怎么办？", opts: ["大声制止", "小声嘀咕但不敢说", "直接找工作人员", "算了，忍一忍"] },
+        { text: "你在网上看到一个很有争议的观点，你会？", opts: ["立刻反驳", "点个赞就划走", "转发给朋友吐槽", "写小作文发表自己看法"] },
+        { text: "领导/老师给你布置了额外任务，你会？", opts: ["开心接受，觉得是锻炼", "表面答应，心里骂", "找理由推掉", "随便应付交差"] },
+        { text: "看到同事/同学在偷懒，你会？", opts: ["直接说出来", "偷偷举报", "跟着一起偷懒", "假装没看见"] },
+        { text: "聚餐时大家AA，有人少付了钱，你会？", opts: ["当面指出来", "私下提醒他", "自己默默补上", "装作不知道，下次不叫他"] },
+        { text: "你最喜欢的休闲方式是？", opts: ["刷短视频", "打游戏", "看书/学习", "躺着发呆"] },
+        { text: "家里乱了，你会？", opts: ["立刻收拾干净", "周末再大扫除", "乱就乱吧无所谓", "叫别人收拾"] },
+        { text: "朋友跟你诉苦，你会？", opts: ["耐心听完给建议", "随便安慰两句", "转移话题", "分享自己更惨的事"] },
+        { text: "网购的东西不满意，你会？", opts: ["直接退货", "给差评", "凑合用", "联系客服理论"] },
+        { text: "你觉得自己拖延症严重吗？", opts: ["非常严重，经常拖到最后一刻", "有一点，但能完成", "从不拖延，很自律", "看心情，有时拖有时不拖"] },
+        { text: "遇到不懂的问题，你会？", opts: ["马上百度/谷歌", "问身边人", "自己琢磨", "放弃，等别人解决"] },
+        { text: "你更愿意和什么样的人做朋友？", opts: ["幽默风趣", "稳重靠谱", "和自己差不多", "有钱有资源"] },
+        { text: "你的手机相册里最多的是？", opts: ["表情包和截图", "自拍和风景", "猫猫狗狗", "工作/学习资料"] },
+        { text: "你如何看待“躺平”？", opts: ["我也想躺但不敢", "已经躺平了", "反对躺平要奋斗", "无所谓，看个人选择"] },
+        { text: "你在群里最常扮演的角色？", opts: ["潜水员", "话题发起者", "复读机", "和事佬"] },
+        { text: "遇到杠精抬杠，你会？", opts: ["跟他杠到底", "直接拉黑", "不理他", "阴阳怪气回几句"] },
+        { text: "你点外卖会备注什么吗？", opts: ["经常备注特殊要求", "从不备注", "只备注不要香菜", "随缘"] },
+        { text: "你喜欢的电影类型是？", opts: ["喜剧", "悬疑", "动作", "文艺片"] },
+        { text: "你觉得自己社交能力如何？", opts: ["社牛", "社恐", "正常水平", "看场合"] },
+        { text: "如果中彩票500万，你会？", opts: ["辞职享受生活", "投资理财", "买房买车", "捐一部分"] },
+        { text: "你更习惯早上洗澡还是晚上？", opts: ["早上", "晚上", "看心情", "不固定"] },
+        { text: "看到流浪猫狗，你会？", opts: ["喂食", "拍照发朋友圈", "不管", "想办法收养"] },
+        { text: "你在公共场合会大声讲电话吗？", opts: ["从来不会", "偶尔忘了", "看周围环境", "会，无所谓"] },
+        { text: "你更擅长文字表达还是口头表达？", opts: ["文字", "口头", "都一般", "都还行"] },
+        { text: "你的桌面/工作台通常是？", opts: ["整洁有序", "有点乱但找得到东西", "非常乱", "极简风格"] },
+        { text: "你相信星座/运势吗？", opts: ["信，每天看", "半信半疑", "完全不信", "就当娱乐"] },
+        { text: "你喜欢的音乐风格？", opts: ["流行", "摇滚", "古典", "电子"] },
+        { text: "你旅游更倾向？", opts: ["自由行", "跟团", "宅酒店", "特种兵式打卡"] },
+        { text: "你对自己外貌满意吗？", opts: ["满意", "不太满意", "想整容", "无所谓"] },
+        { text: "你更怕冷还是更怕热？", opts: ["怕冷", "怕热", "都怕", "都不怕"] },
+        { text: "你的睡眠质量如何？", opts: ["倒头就睡", "容易醒", "经常失眠", "需要靠白噪音"] },
+        { text: "你最喜欢的饮料是？", opts: ["咖啡", "奶茶", "可乐", "白开水"] },
+        { text: "你会为了凑满减而买不需要的东西吗？", opts: ["经常", "偶尔", "从不", "看折扣力度"] },
+        { text: "你更喜欢独处还是聚会？", opts: ["独处", "聚会", "两者平衡", "看心情"] },
+        { text: "你的袜子通常是什么颜色？", opts: ["白色", "黑色", "彩色", "随缘穿"] },
+        { text: "你养过宠物吗？", opts: ["养过", "没养过想养", "没兴趣", "害怕"] },
+        { text: "你更习惯用现金还是手机支付？", opts: ["手机支付", "现金", "都有", "看情况"] },
+        { text: "你觉得自己更理性还是感性？", opts: ["理性", "感性", "各一半", "分事情"] }
+    ];
+    if (MASTER_QUESTIONS.length !== 40) console.warn("问题数量不对");
+
+    // 随机抽20题
+    let currentQuestions = [];      // 存储 { text, opts, optionHatIndices (每选项对应的帽子索引数组), selectedIdx }
+    let currentIndex = 0;
+    let quizActive = false;
+    let autoTimer = null;
+
+    // DOM
+    const startScreen = document.getElementById('startScreen');
+    const questionArea = document.getElementById('questionArea');
+    const resultScreen = document.getElementById('resultScreen');
+    const startBtn = document.getElementById('startBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const qCounterSpan = document.getElementById('qCounter');
+    const progressFill = document.getElementById('progressFill');
+
+    function selectRandomQuestions() {
+        const shuffled = [...MASTER_QUESTIONS];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        const selected = shuffled.slice(0, 20);
+        // 附加上每个选项对应的帽子索引
+        return selected.map((q, idx) => {
+            // 找到原问题在 MASTER_QUESTIONS 中的索引（用于获取映射）
+            const originalIndex = MASTER_QUESTIONS.findIndex(mq => mq.text === q.text && mq.opts[0] === q.opts[0]);
+            const realIdx = originalIndex !== -1 ? originalIndex : idx % 40;
+            const optHats = OPTION_HAT_MAP[realIdx];
+            return {
+                text: q.text,
+                opts: [...q.opts],
+                optionHatIndices: optHats,   // 长度为4的数组，每个元素是[hatIdx1, hatIdx2, hatIdx3]
+                selectedIdx: null
+            };
+        });
+    }
+
+    function clearTimer() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+
+    function renderCurrentQuestion() {
+        if (!quizActive) return;
+        const q = currentQuestions[currentIndex];
+        if (!q) return;
+        questionText.innerText = q.text;
+        let optsHtml = '';
+        q.opts.forEach((opt, idx) => {
+            const isChecked = (q.selectedIdx === idx);
+            const letter = String.fromCharCode(65+idx);
+            optsHtml += `
+                <div class="option" data-opt-index="${idx}">
+                    <input type="radio" name="qOption" id="opt_${idx}" value="${idx}" ${isChecked ? 'checked' : ''}>
+                    <label for="opt_${idx}"><strong>${letter}.</strong> ${opt}</label>
+                </div>
+            `;
+        });
+        optionsContainer.innerHTML = optsHtml;
+        // 绑定点击自动跳转
+        document.querySelectorAll('.option').forEach(div => {
+            const radio = div.querySelector('input');
+            const idxVal = parseInt(div.dataset.optIndex);
+            const handleSelect = () => {
+                if (!radio.checked) {
+                    radio.checked = true;
+                    currentQuestions[currentIndex].selectedIdx = idxVal;
+                    clearTimer();
+                    autoTimer = setTimeout(() => {
+                        if (quizActive) {
+                            if (currentIndex < 19) goNextAuto();
+                            else computeAndShowResult();
+                        }
+                    }, 200);
+                }
+            };
+            div.addEventListener('click', handleSelect);
+            if (radio) {
+                radio.addEventListener('change', (e) => {
+                    if (radio.checked) {
+                        currentQuestions[currentIndex].selectedIdx = idxVal;
+                        clearTimer();
+                        autoTimer = setTimeout(() => {
+                            if (quizActive) {
+                                if (currentIndex < 19) goNextAuto();
+                                else computeAndShowResult();
+                            }
+                        }, 200);
+                    }
+                });
+            }
+        });
+        qCounterSpan.innerText = `第${currentIndex+1} / 20题`;
+        const percent = ((currentIndex+1)/20)*100;
+        progressFill.style.width = `${percent}%`;
+        prevBtn.disabled = (currentIndex === 0);
+        nextBtn.disabled = false;
+    }
+
+    function goPrev() {
+        if (!quizActive) return;
+        clearTimer();
+        if (currentIndex > 0) {
+            currentIndex--;
+            renderCurrentQuestion();
+        }
+    }
+    function goNext() {
+        if (!quizActive) return;
+        const cur = currentQuestions[currentIndex];
+        if (cur.selectedIdx === null) {
+            alert("请先选一个选项，帽子正在等你");
+            return;
+        }
+        clearTimer();
+        if (currentIndex < 19) {
+            currentIndex++;
+            renderCurrentQuestion();
+        } else {
+            computeAndShowResult();
+        }
+    }
+    function goNextAuto() {
+        if (currentIndex < 19) {
+            currentIndex++;
+            renderCurrentQuestion();
+        } else {
+            computeAndShowResult();
+        }
+    }
+
+    function computeAndShowResult() {
+        clearTimer();
+        // 初始化帽子得分
+        let hatScores = new Array(HAT_COUNT).fill(0);
+        let totalPoints = 0;   // 每个选项加10分，共20题，总分600
+        for (let i = 0; i < currentQuestions.length; i++) {
+            const q = currentQuestions[i];
+            if (q.selectedIdx !== null) {
+                const selectedOption = q.selectedIdx;
+                const hatIndices = q.optionHatIndices[selectedOption];
+                if (hatIndices) {
+                    for (let hatIdx of hatIndices) {
+                        hatScores[hatIdx] += 10;
+                        totalPoints += 10;
+                    }
+                }
+            }
+        }
+        if (totalPoints === 0) {
+            document.getElementById('topHatsContainer').innerHTML = '<div>未检测到有效选择</div>';
+            document.getElementById('otherHatsContainer').innerHTML = '';
+            startScreen.style.display = 'none';
+            questionArea.style.display = 'none';
+            resultScreen.style.display = 'block';
+            quizActive = false;
+            return;
+        }
+        // 计算百分比
+        let hatsWithPercent = [];
+        for (let i = 0; i < HAT_COUNT; i++) {
+            let percent = (hatScores[i] / totalPoints) * 100;
+            hatsWithPercent.push({ name: ALL_HATS[i], percent: percent });
+        }
+        hatsWithPercent.sort((a,b) => b.percent - a.percent);
+        const top5 = hatsWithPercent.slice(0,5);
+        const otherHats = hatsWithPercent.slice(5, 20);
+        const topContainer = document.getElementById('topHatsContainer');
+        topContainer.innerHTML = `<h3 style="margin-bottom:12px;">🎯 最强关联帽子 (Top5)</h3>`;
+        top5.forEach(hat => {
+            topContainer.innerHTML += `
+                <div class="hat-item">
+                    <span class="hat-name">${hat.name}</span>
+                    <span class="hat-percent">${hat.percent.toFixed(1)}%</span>
+                </div>
+            `;
+        });
+        const otherContainer = document.getElementById('otherHatsContainer');
+        if (otherHats.length > 0) {
+            otherContainer.innerHTML = `<h4>🔍 其他相关成分 (6-20名)</h4><div>`;
+            otherHats.forEach(hat => {
+                otherContainer.innerHTML += `<span class="hat-badge">${hat.name} ${hat.percent.toFixed(1)}%</span>`;
+            });
+            otherContainer.innerHTML += `</div>`;
+        } else {
+            otherContainer.innerHTML = `<h4>🔍 其他相关成分</h4><div>暂无更多</div>`;
+        }
+        startScreen.style.display = 'none';
+        questionArea.style.display = 'none';
+        resultScreen.style.display = 'block';
+        quizActive = false;
+    }
+
+    function startTest() {
+        clearTimer();
+        currentQuestions = selectRandomQuestions();
+        currentIndex = 0;
+        quizActive = true;
+        startScreen.style.display = 'none';
+        questionArea.style.display = 'block';
+        resultScreen.style.display = 'none';
+        renderCurrentQuestion();
+    }
+    function restart() { startTest(); }
+
+    startBtn.addEventListener('click', startTest);
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    restartBtn.addEventListener('click', restart);
+</script>
+</body>
+</html>
